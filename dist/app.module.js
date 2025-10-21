@@ -11,6 +11,7 @@ const common_1 = require("@nestjs/common");
 const prisma_module_1 = require("./prisma/prisma.module");
 const users_controller_1 = require("./modules/users/controllers/users.controller");
 const users_service_1 = require("./modules/users/services/users.service");
+const auth_module_1 = require("./modules/auth/auth.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -18,6 +19,7 @@ exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
             prisma_module_1.PrismaModule,
+            auth_module_1.AuthModule,
         ],
         controllers: [users_controller_1.UsersController],
         providers: [users_service_1.UsersService],
