@@ -1,6 +1,5 @@
-import { Injectable, BadRequestException, ConflictException, InternalServerErrorException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, InternalServerErrorException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
-import * as bcrypt from 'bcryptjs';
 import { Genre, Movies } from '@prisma/client';
 
 export interface ICreateMovieDto {
@@ -15,6 +14,20 @@ export interface ICreateMovieDto {
   vote: number;
   revenue: number;
   genres: Genre[];
+}
+
+export interface IUpdateMovieDto {
+  title?: string;
+  popularity?: number;
+  duration?: number;
+  releaseDate?: Date;
+  synopsis?: string;
+  imageUrl?: string;
+  budget?: number;
+  originalLanguage?: string;
+  vote?: number;
+  revenue?: number;
+  genres?: Genre[];
 }
 
 @Injectable()
@@ -83,6 +96,9 @@ export class MoviesService {
       vote?: number;
       releaseDate?: Date;
       title?: string;
+      duration?: number;
+      startDate?: Date;
+      endDate?: Date;
     }
   ): Promise<{ 
     movies: Movies[];
@@ -98,6 +114,19 @@ export class MoviesService {
         ...(filters?.originalLanguage && { originalLanguage: filters.originalLanguage }),
         ...(filters?.vote !== undefined && { vote: filters.vote }),
         ...(filters?.releaseDate && { releaseDate: filters.releaseDate }),
+        ...(filters?.duration !== undefined && { duration: filters.duration }),
+        ...(filters?.startDate && filters?.endDate && { 
+          releaseDate: { 
+            gte: filters.startDate, 
+            lte: filters.endDate 
+          } 
+        }),
+        ...(filters?.startDate && !filters?.endDate && { 
+          releaseDate: { gte: filters.startDate } 
+        }),
+        ...(!filters?.startDate && filters?.endDate && { 
+          releaseDate: { lte: filters.endDate } 
+        }),
         ...(filters?.genres && filters.genres.length > 0 && { 
           genres: { hasEvery: filters.genres } 
         }),
@@ -119,5 +148,63 @@ export class MoviesService {
     } catch (error) {
       throw new InternalServerErrorException(error.message);
     }
+  }
+
+  async getMoviesById(userId: string, id: string): Promise<Movies> {
+    const movie = await this.prisma.movies.findUnique({
+      where: { id, userId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+    if (!movie) {
+      throw new NotFoundException('Filme não encontrado');
+    }
+    return movie;
+  }
+
+  async updateMovie(userId: string, id: string, dto: IUpdateMovieDto) {
+    const movie = await this.prisma.movies.findUnique({
+      where: { id },
+    });
+
+    if (!movie) {
+      throw new NotFoundException('Filme não encontrado');
+    }
+
+    if (movie.userId !== userId) {
+      throw new ForbiddenException(
+        'Você não tem permissão para editar este filme',
+      );
+    }
+
+    return this.prisma.movies.update({
+      where: { id },
+      data: {
+        ...dto,
+        ...(dto.releaseDate && { releaseDate: new Date(dto.releaseDate) }),
+      },
+    });
+  }
+
+  async deleteMovie(userId: string, id: string) {
+    const movie = await this.prisma.movies.findUnique({
+      where: { id },
+    });
+
+    if (!movie) {
+      throw new NotFoundException('Filme não encontrado');
+    }
+
+    await this.prisma.movies.delete({
+      where: { id },
+    });
+
+    return { message: 'Filme deletado com sucesso!' };
   }
 }

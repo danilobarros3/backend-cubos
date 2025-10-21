@@ -85,6 +85,19 @@ let MoviesService = class MoviesService {
                 ...(filters?.originalLanguage && { originalLanguage: filters.originalLanguage }),
                 ...(filters?.vote !== undefined && { vote: filters.vote }),
                 ...(filters?.releaseDate && { releaseDate: filters.releaseDate }),
+                ...(filters?.duration !== undefined && { duration: filters.duration }),
+                ...(filters?.startDate && filters?.endDate && {
+                    releaseDate: {
+                        gte: filters.startDate,
+                        lte: filters.endDate
+                    }
+                }),
+                ...(filters?.startDate && !filters?.endDate && {
+                    releaseDate: { gte: filters.startDate }
+                }),
+                ...(!filters?.startDate && filters?.endDate && {
+                    releaseDate: { lte: filters.endDate }
+                }),
                 ...(filters?.genres && filters.genres.length > 0 && {
                     genres: { hasEvery: filters.genres }
                 }),
@@ -104,6 +117,53 @@ let MoviesService = class MoviesService {
         catch (error) {
             throw new common_1.InternalServerErrorException(error.message);
         }
+    }
+    async getMoviesById(userId, id) {
+        const movie = await this.prisma.movies.findUnique({
+            where: { id, userId },
+            include: {
+                user: {
+                    select: {
+                        id: true,
+                        name: true,
+                    },
+                },
+            },
+        });
+        if (!movie) {
+            throw new common_1.NotFoundException('Filme não encontrado');
+        }
+        return movie;
+    }
+    async updateMovie(userId, id, dto) {
+        const movie = await this.prisma.movies.findUnique({
+            where: { id },
+        });
+        if (!movie) {
+            throw new common_1.NotFoundException('Filme não encontrado');
+        }
+        if (movie.userId !== userId) {
+            throw new common_1.ForbiddenException('Você não tem permissão para editar este filme');
+        }
+        return this.prisma.movies.update({
+            where: { id },
+            data: {
+                ...dto,
+                ...(dto.releaseDate && { releaseDate: new Date(dto.releaseDate) }),
+            },
+        });
+    }
+    async deleteMovie(userId, id) {
+        const movie = await this.prisma.movies.findUnique({
+            where: { id },
+        });
+        if (!movie) {
+            throw new common_1.NotFoundException('Filme não encontrado');
+        }
+        await this.prisma.movies.delete({
+            where: { id },
+        });
+        return { message: 'Filme deletado com sucesso!' };
     }
 };
 exports.MoviesService = MoviesService;

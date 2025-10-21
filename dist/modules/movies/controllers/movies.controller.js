@@ -23,7 +23,7 @@ let MoviesController = class MoviesController {
     async createMovie(createMovie, req) {
         return await this.moviesService.createMovie(createMovie, req.user.id);
     }
-    async getMovies(req, page, pageSize, genre, originalLanguage, vote, releaseDate, title) {
+    async getMovies(req, page, pageSize, genre, originalLanguage, vote, releaseDate, title, duration, startDate, endDate) {
         const pageNumber = page ? parseInt(page, 10) : 1;
         const pageSizeNumber = pageSize ? parseInt(pageSize, 10) : 50;
         const filters = {};
@@ -38,12 +38,27 @@ let MoviesController = class MoviesController {
             filters.releaseDate = new Date(releaseDate);
         if (title)
             filters.title = title;
+        if (duration)
+            filters.duration = parseInt(duration, 10);
+        if (startDate)
+            filters.startDate = new Date(startDate);
+        if (endDate)
+            filters.endDate = new Date(endDate);
         return await this.moviesService.getMovies(req.user.id, pageNumber, pageSizeNumber, filters);
+    }
+    async getMoviesById(req, id) {
+        return await this.moviesService.getMoviesById(req.user.id, id);
+    }
+    async deleteMovie(req, id) {
+        return await this.moviesService.deleteMovie(req.user.id, id);
+    }
+    async updateMovie(req, id, updateMovie) {
+        return await this.moviesService.updateMovie(req.user.id, id, updateMovie);
     }
 };
 exports.MoviesController = MoviesController;
 __decorate([
-    (0, common_1.Post)('createMovie'),
+    (0, common_1.Post)("createMovie"),
     (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
     __param(0, (0, common_1.Body)()),
     __param(1, (0, common_1.Req)()),
@@ -52,23 +67,57 @@ __decorate([
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "createMovie", null);
 __decorate([
-    (0, common_1.Get)('getMovies'),
+    (0, common_1.Get)("getMovies"),
     (0, common_1.HttpCode)(200),
     (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
     __param(0, (0, common_1.Req)()),
-    __param(1, (0, common_1.Query)('page')),
-    __param(2, (0, common_1.Query)('pageSize')),
-    __param(3, (0, common_1.Query)('genre')),
-    __param(4, (0, common_1.Query)('originalLanguage')),
-    __param(5, (0, common_1.Query)('vote')),
-    __param(6, (0, common_1.Query)('releaseDate')),
-    __param(7, (0, common_1.Query)('title')),
+    __param(1, (0, common_1.Query)("page")),
+    __param(2, (0, common_1.Query)("pageSize")),
+    __param(3, (0, common_1.Query)("genre")),
+    __param(4, (0, common_1.Query)("originalLanguage")),
+    __param(5, (0, common_1.Query)("vote")),
+    __param(6, (0, common_1.Query)("releaseDate")),
+    __param(7, (0, common_1.Query)("title")),
+    __param(8, (0, common_1.Query)("duration")),
+    __param(9, (0, common_1.Query)("startDate")),
+    __param(10, (0, common_1.Query)("endDate")),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "getMovies", null);
+__decorate([
+    (0, common_1.Get)("getMoviesById/:id"),
+    (0, common_1.HttpCode)(200),
+    (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], MoviesController.prototype, "getMoviesById", null);
+__decorate([
+    (0, common_1.Delete)("deleteMovie/:id"),
+    (0, common_1.HttpCode)(200),
+    (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)("id")),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], MoviesController.prototype, "deleteMovie", null);
+__decorate([
+    (0, common_1.Put)("updateMovie/:id"),
+    (0, common_1.HttpCode)(200),
+    (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)("id")),
+    __param(2, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], MoviesController.prototype, "updateMovie", null);
 exports.MoviesController = MoviesController = __decorate([
-    (0, common_1.Controller)('api/movies'),
+    (0, common_1.Controller)("api/movies"),
     __metadata("design:paramtypes", [movies_service_1.MoviesService])
 ], MoviesController);
 //# sourceMappingURL=movies.controller.js.map
