@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  movies    Movies[]
+
+  @@map("users")
+}
+
+model Movies {
+  id               String   @id @default(uuid())
+  title            String
+  popularity       Float
+  duration         Int
+  releaseDate      DateTime
+  synopsis         String
+  imageUrl         String?
+  budget           Int
+  originalLanguage String
+  vote             Int
+  revenue          Int
+  genres           Genre[]
+  trailerUrl       String?
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("movies")
+}
+
+model Token {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("tokens")
+}
+
+enum Genre {
+  ACTION
+  ADVENTURE
+  COMEDY
+  DRAMA
+  HORROR
+  SCIENCE_FICTION
+}
