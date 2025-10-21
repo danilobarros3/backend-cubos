@@ -12,6 +12,8 @@ const prisma_module_1 = require("./prisma/prisma.module");
 const users_controller_1 = require("./modules/users/controllers/users.controller");
 const users_service_1 = require("./modules/users/services/users.service");
 const auth_module_1 = require("./modules/auth/auth.module");
+const movies_controller_1 = require("./modules/movies/controllers/movies.controller");
+const movies_service_1 = require("./modules/movies/services/movies.service");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -21,8 +23,8 @@ exports.AppModule = AppModule = __decorate([
             prisma_module_1.PrismaModule,
             auth_module_1.AuthModule,
         ],
-        controllers: [users_controller_1.UsersController],
-        providers: [users_service_1.UsersService],
+        controllers: [users_controller_1.UsersController, movies_controller_1.MoviesController],
+        providers: [users_service_1.UsersService, movies_service_1.MoviesService],
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map
