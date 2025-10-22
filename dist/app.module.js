@@ -8,10 +8,13 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.AppModule = void 0;
 const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
 const prisma_module_1 = require("./prisma/prisma.module");
 const users_controller_1 = require("./modules/users/controllers/users.controller");
 const users_service_1 = require("./modules/users/services/users.service");
 const auth_module_1 = require("./modules/auth/auth.module");
+const upload_module_1 = require("./modules/upload/upload.module");
+const env_1 = require("./config/env");
 const movies_controller_1 = require("./modules/movies/controllers/movies.controller");
 const movies_service_1 = require("./modules/movies/services/movies.service");
 let AppModule = class AppModule {
@@ -20,8 +23,13 @@ exports.AppModule = AppModule;
 exports.AppModule = AppModule = __decorate([
     (0, common_1.Module)({
         imports: [
+            config_1.ConfigModule.forRoot({
+                load: [env_1.envConfig],
+                isGlobal: true,
+            }),
             prisma_module_1.PrismaModule,
             auth_module_1.AuthModule,
+            upload_module_1.UploadModule,
         ],
         controllers: [users_controller_1.UsersController, movies_controller_1.MoviesController],
         providers: [users_service_1.UsersService, movies_service_1.MoviesService],

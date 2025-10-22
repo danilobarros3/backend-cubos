@@ -12,37 +12,68 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.EmailService = void 0;
 const common_1 = require("@nestjs/common");
 const resend_1 = require("resend");
+const email_templates_1 = require("../../../templates/email-templates");
 let EmailService = class EmailService {
     constructor() {
+        this.resetCodes = new Map();
         this.resend = new resend_1.Resend(process.env.RESEND_API_KEY);
     }
-    async sendPasswordResetEmail(email, newPassword, userName) {
+    generateResetCode() {
+        return Math.floor(100000 + Math.random() * 900000).toString();
+    }
+    async sendPasswordResetCode(email, userName) {
         try {
+            const resetCode = this.generateResetCode();
+            const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+            this.resetCodes.set(email, {
+                code: resetCode,
+                expiresAt,
+                email
+            });
+            const currentTime = new Date().toLocaleString('pt-BR', {
+                timeZone: 'America/Sao_Paulo',
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+            });
+            const emailHtml = (0, email_templates_1.emailResetPasswordCreated)(userName, resetCode, currentTime, 'Cubos');
             await this.resend.emails.send({
                 from: 'noreply@cubos.com',
                 to: [email],
-                subject: 'Nova Senha - Cubos',
-                html: `
-          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <h2 style="color: #333; text-align: center;">Nova Senha Gerada</h2>
-            <p>Olá ${userName},</p>
-            <p>Uma nova senha foi gerada para sua conta:</p>
-            <div style="background-color: #f5f5f5; padding: 15px; border-radius: 5px; margin: 20px 0;">
-              <strong style="font-size: 18px; color: #333;">${newPassword}</strong>
-            </div>
-            <p><strong>Importante:</strong> Por segurança, recomendamos que você altere esta senha assim que fizer login.</p>
-            <p>Se você não solicitou esta alteração, entre em contato conosco imediatamente.</p>
-            <hr style="margin: 30px 0; border: none; border-top: 1px solid #eee;">
-            <p style="color: #666; font-size: 12px; text-align: center;">
-              Esta é uma mensagem automática, por favor não responda este email.
-            </p>
-          </div>
-        `,
+                subject: 'Código de Recuperação de Senha - Cubos',
+                html: emailHtml,
             });
+            console.log(`Email de reset enviado para: ${email}`);
+            return resetCode;
         }
         catch (error) {
-            console.error('Erro ao enviar email:', error);
-            throw new Error('Falha ao enviar email com nova senha');
+            console.error('Erro ao enviar email de reset:', error);
+            throw new Error('Falha ao enviar email com código de recuperação');
+        }
+    }
+    validateResetCode(email, code) {
+        const storedData = this.resetCodes.get(email);
+        if (!storedData) {
+            return false;
+        }
+        if (storedData.code !== code) {
+            return false;
+        }
+        if (new Date() > storedData.expiresAt) {
+            this.resetCodes.delete(email);
+            return false;
+        }
+        this.resetCodes.delete(email);
+        return true;
+    }
+    cleanupExpiredCodes() {
+        const now = new Date();
+        for (const [email, data] of this.resetCodes.entries()) {
+            if (now > data.expiresAt) {
+                this.resetCodes.delete(email);
+            }
         }
     }
 };

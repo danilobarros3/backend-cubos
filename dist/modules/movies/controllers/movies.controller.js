@@ -11,17 +11,23 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
+var _a, _b, _c, _d;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MoviesController = void 0;
 const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
 const movies_service_1 = require("../services/movies.service");
 const jwt_guards_1 = require("../../auth/guards/jwt.guards");
 let MoviesController = class MoviesController {
     constructor(moviesService) {
         this.moviesService = moviesService;
     }
-    async createMovie(createMovie, req) {
-        return await this.moviesService.createMovie(createMovie, req.user.id);
+    async createMovie(createMovie, imageFile, req) {
+        const movieData = {
+            ...createMovie,
+            imageFile,
+        };
+        return await this.moviesService.createMovie(movieData, req.user.id);
     }
     async getMovies(req, page, pageSize, genre, originalLanguage, vote, releaseDate, title, duration, startDate, endDate) {
         const pageNumber = page ? parseInt(page, 10) : 1;
@@ -52,18 +58,24 @@ let MoviesController = class MoviesController {
     async deleteMovie(req, id) {
         return await this.moviesService.deleteMovie(req.user.id, id);
     }
-    async updateMovie(req, id, updateMovie) {
-        return await this.moviesService.updateMovie(req.user.id, id, updateMovie);
+    async updateMovie(req, id, updateMovie, imageFile) {
+        const movieData = {
+            ...updateMovie,
+            ...(imageFile && { imageFile }),
+        };
+        return await this.moviesService.updateMovie(req.user.id, id, movieData);
     }
 };
 exports.MoviesController = MoviesController;
 __decorate([
     (0, common_1.Post)("createMovie"),
     (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('image')),
     __param(0, (0, common_1.Body)()),
-    __param(1, (0, common_1.Req)()),
+    __param(1, (0, common_1.UploadedFile)()),
+    __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:paramtypes", [Object, typeof (_b = typeof Express !== "undefined" && (_a = Express.Multer) !== void 0 && _a.File) === "function" ? _b : Object, Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "createMovie", null);
 __decorate([
@@ -109,11 +121,13 @@ __decorate([
     (0, common_1.Put)("updateMovie/:id"),
     (0, common_1.HttpCode)(200),
     (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('image')),
     __param(0, (0, common_1.Req)()),
     __param(1, (0, common_1.Param)("id")),
     __param(2, (0, common_1.Body)()),
+    __param(3, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:paramtypes", [Object, String, Object, typeof (_d = typeof Express !== "undefined" && (_c = Express.Multer) !== void 0 && _c.File) === "function" ? _d : Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "updateMovie", null);
 exports.MoviesController = MoviesController = __decorate([

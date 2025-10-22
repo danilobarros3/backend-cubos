@@ -1,6 +1,7 @@
 import { Injectable, BadRequestException, InternalServerErrorException, NotFoundException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Genre, Movies } from '@prisma/client';
+import { UploadService } from '../../upload/upload.service';
 
 export interface ICreateMovieDto {
   title: string;
@@ -8,12 +9,13 @@ export interface ICreateMovieDto {
   duration: number;
   releaseDate: Date;
   synopsis: string;
-  imageUrl: string;
+  imageFile?: Express.Multer.File;
   budget: number;
   originalLanguage: string;
   vote: number;
   revenue: number;
   genres: Genre[];
+  trailerUrl: string;
 }
 
 export interface IUpdateMovieDto {
@@ -22,7 +24,7 @@ export interface IUpdateMovieDto {
   duration?: number;
   releaseDate?: Date;
   synopsis?: string;
-  imageUrl?: string;
+  imageFile?: Express.Multer.File;
   budget?: number;
   originalLanguage?: string;
   vote?: number;
@@ -32,9 +34,12 @@ export interface IUpdateMovieDto {
 
 @Injectable()
 export class MoviesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly uploadService: UploadService,
+  ) {}
 
-  async createMovie(movie: ICreateMovieDto, userId: string): Promise<{ message: string }> {
+  async createMovie(movie: ICreateMovieDto, userId: string): Promise<{ message: string; imageUrl?: string }> {
     try {
       const missingFields: string[] = [];
       if (!movie.title) missingFields.push('Título');
@@ -42,7 +47,7 @@ export class MoviesService {
       if (movie.duration === undefined || movie.duration === null) missingFields.push('Duração');
       if (!movie.releaseDate) missingFields.push('Data de lançamento');
       if (!movie.synopsis) missingFields.push('Sinopse');
-      if (!movie.imageUrl) missingFields.push('URL da imagem');
+      if (!movie.imageFile) missingFields.push('Imagem do filme');
       if (movie.budget === undefined || movie.budget === null) missingFields.push('Orçamento');
       if (!movie.originalLanguage) missingFields.push('Idioma original');
       if (movie.vote === undefined || movie.vote === null) missingFields.push('Votação');
@@ -52,9 +57,21 @@ export class MoviesService {
         throw new BadRequestException(`Campo obrigatório ausente: ${missingFields.join(', ')}`);
       }
 
+      const uploadResult = await this.uploadService.uploadFile(movie.imageFile);
+      const imageUrl = uploadResult.url;
+
       const releaseDate = typeof movie.releaseDate === 'string' 
         ? new Date(movie.releaseDate) 
         : movie.releaseDate;
+
+      let genresArray = movie.genres;
+      if (typeof movie.genres === 'string') {
+        try {
+          genresArray = JSON.parse(movie.genres);
+        } catch (error) {
+          throw new BadRequestException('Formato de gêneros inválido');
+        }
+      }
 
       await this.prisma.movies.create({
         data: {
@@ -63,12 +80,13 @@ export class MoviesService {
           duration: Number(movie.duration),
           releaseDate: releaseDate,
           synopsis: movie.synopsis,
-          imageUrl: movie.imageUrl,
+          imageUrl: imageUrl,
           budget: Number(movie.budget),
+          trailerUrl: movie.trailerUrl,
           originalLanguage: movie.originalLanguage,
           vote: Number(movie.vote),
           revenue: Number(movie.revenue),
-          genres: movie.genres,
+          genres: genresArray,
           userId: userId,
         },
         include: {
@@ -76,7 +94,10 @@ export class MoviesService {
         },
       });
 
-      return { message: 'Filme criado com sucesso!' };
+      return { 
+        message: 'Filme criado com sucesso!',
+        imageUrl: imageUrl
+      };
     } catch (error) {
       console.error('Erro ao criar filme:', error);
       if (error instanceof BadRequestException) {
@@ -139,7 +160,7 @@ export class MoviesService {
         skip,
         take: Number(pageSize),
         orderBy: {
-          id: 'desc',
+          title: 'asc',
         },
         where,
       });
@@ -168,7 +189,7 @@ export class MoviesService {
     return movie;
   }
 
-  async updateMovie(userId: string, id: string, dto: IUpdateMovieDto) {
+  async updateMovie(userId: string, id: string, dto: IUpdateMovieDto): Promise<{ message: string; imageUrl?: string }> {
     const movie = await this.prisma.movies.findUnique({
       where: { id },
     });
@@ -183,13 +204,36 @@ export class MoviesService {
       );
     }
 
-    return this.prisma.movies.update({
+    let imageUrl = movie.imageUrl;
+
+    if (dto.imageFile) {
+      const uploadResult = await this.uploadService.uploadFile(dto.imageFile);
+      imageUrl = uploadResult.url;
+    }
+
+    const { imageFile, ...updateData } = dto;
+
+    if (updateData.genres && typeof updateData.genres === 'string') {
+      try {
+        updateData.genres = JSON.parse(updateData.genres);
+      } catch (error) {
+        throw new BadRequestException('Formato de gêneros inválido');
+      }
+    }
+
+    await this.prisma.movies.update({
       where: { id },
       data: {
-        ...dto,
-        ...(dto.releaseDate && { releaseDate: new Date(dto.releaseDate) }),
+        ...updateData,
+        imageUrl: imageUrl,
+        ...(updateData.releaseDate && { releaseDate: new Date(updateData.releaseDate) }),
       },
     });
+
+    return { 
+      message: 'Filme atualizado com sucesso!',
+      imageUrl: imageUrl
+    };
   }
 
   async deleteMovie(userId: string, id: string) {

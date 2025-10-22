@@ -12,9 +12,11 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.MoviesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../../prisma/prisma.service");
+const upload_service_1 = require("../../upload/upload.service");
 let MoviesService = class MoviesService {
-    constructor(prisma) {
+    constructor(prisma, uploadService) {
         this.prisma = prisma;
+        this.uploadService = uploadService;
     }
     async createMovie(movie, userId) {
         try {
@@ -29,8 +31,8 @@ let MoviesService = class MoviesService {
                 missingFields.push('Data de lançamento');
             if (!movie.synopsis)
                 missingFields.push('Sinopse');
-            if (!movie.imageUrl)
-                missingFields.push('URL da imagem');
+            if (!movie.imageFile)
+                missingFields.push('Imagem do filme');
             if (movie.budget === undefined || movie.budget === null)
                 missingFields.push('Orçamento');
             if (!movie.originalLanguage)
@@ -44,9 +46,20 @@ let MoviesService = class MoviesService {
             if (missingFields.length > 0) {
                 throw new common_1.BadRequestException(`Campo obrigatório ausente: ${missingFields.join(', ')}`);
             }
+            const uploadResult = await this.uploadService.uploadFile(movie.imageFile);
+            const imageUrl = uploadResult.url;
             const releaseDate = typeof movie.releaseDate === 'string'
                 ? new Date(movie.releaseDate)
                 : movie.releaseDate;
+            let genresArray = movie.genres;
+            if (typeof movie.genres === 'string') {
+                try {
+                    genresArray = JSON.parse(movie.genres);
+                }
+                catch (error) {
+                    throw new common_1.BadRequestException('Formato de gêneros inválido');
+                }
+            }
             await this.prisma.movies.create({
                 data: {
                     title: movie.title,
@@ -54,19 +67,23 @@ let MoviesService = class MoviesService {
                     duration: Number(movie.duration),
                     releaseDate: releaseDate,
                     synopsis: movie.synopsis,
-                    imageUrl: movie.imageUrl,
+                    imageUrl: imageUrl,
                     budget: Number(movie.budget),
+                    trailerUrl: movie.trailerUrl,
                     originalLanguage: movie.originalLanguage,
                     vote: Number(movie.vote),
                     revenue: Number(movie.revenue),
-                    genres: movie.genres,
+                    genres: genresArray,
                     userId: userId,
                 },
                 include: {
                     user: true,
                 },
             });
-            return { message: 'Filme criado com sucesso!' };
+            return {
+                message: 'Filme criado com sucesso!',
+                imageUrl: imageUrl
+            };
         }
         catch (error) {
             console.error('Erro ao criar filme:', error);
@@ -108,7 +125,7 @@ let MoviesService = class MoviesService {
                 skip,
                 take: Number(pageSize),
                 orderBy: {
-                    id: 'desc',
+                    title: 'asc',
                 },
                 where,
             });
@@ -145,13 +162,32 @@ let MoviesService = class MoviesService {
         if (movie.userId !== userId) {
             throw new common_1.ForbiddenException('Você não tem permissão para editar este filme');
         }
-        return this.prisma.movies.update({
+        let imageUrl = movie.imageUrl;
+        if (dto.imageFile) {
+            const uploadResult = await this.uploadService.uploadFile(dto.imageFile);
+            imageUrl = uploadResult.url;
+        }
+        const { imageFile, ...updateData } = dto;
+        if (updateData.genres && typeof updateData.genres === 'string') {
+            try {
+                updateData.genres = JSON.parse(updateData.genres);
+            }
+            catch (error) {
+                throw new common_1.BadRequestException('Formato de gêneros inválido');
+            }
+        }
+        await this.prisma.movies.update({
             where: { id },
             data: {
-                ...dto,
-                ...(dto.releaseDate && { releaseDate: new Date(dto.releaseDate) }),
+                ...updateData,
+                imageUrl: imageUrl,
+                ...(updateData.releaseDate && { releaseDate: new Date(updateData.releaseDate) }),
             },
         });
+        return {
+            message: 'Filme atualizado com sucesso!',
+            imageUrl: imageUrl
+        };
     }
     async deleteMovie(userId, id) {
         const movie = await this.prisma.movies.findUnique({
@@ -169,6 +205,7 @@ let MoviesService = class MoviesService {
 exports.MoviesService = MoviesService;
 exports.MoviesService = MoviesService = __decorate([
     (0, common_1.Injectable)(),
-    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService,
+        upload_service_1.UploadService])
 ], MoviesService);
 //# sourceMappingURL=movies.service.js.map

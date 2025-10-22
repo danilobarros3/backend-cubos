@@ -11,4 +11,10 @@ export declare const envConfig: () => {
         secret: string;
         expiresIn: string;
     };
+    aws: {
+        bucketName: string;
+        region: string;
+        accessKeyId: string;
+        secretAccessKey: string;
+    };
 };

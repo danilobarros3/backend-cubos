@@ -1,17 +1,19 @@
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Genre, Movies } from '@prisma/client';
+import { UploadService } from '../../upload/upload.service';
 export interface ICreateMovieDto {
     title: string;
     popularity: number;
     duration: number;
     releaseDate: Date;
     synopsis: string;
-    imageUrl: string;
+    imageFile?: Express.Multer.File;
     budget: number;
     originalLanguage: string;
     vote: number;
     revenue: number;
     genres: Genre[];
+    trailerUrl: string;
 }
 export interface IUpdateMovieDto {
     title?: string;
@@ -19,7 +21,7 @@ export interface IUpdateMovieDto {
     duration?: number;
     releaseDate?: Date;
     synopsis?: string;
-    imageUrl?: string;
+    imageFile?: Express.Multer.File;
     budget?: number;
     originalLanguage?: string;
     vote?: number;
@@ -28,9 +30,11 @@ export interface IUpdateMovieDto {
 }
 export declare class MoviesService {
     private readonly prisma;
-    constructor(prisma: PrismaService);
+    private readonly uploadService;
+    constructor(prisma: PrismaService, uploadService: UploadService);
     createMovie(movie: ICreateMovieDto, userId: string): Promise<{
         message: string;
+        imageUrl?: string;
     }>;
     getMovies(userId: string, page?: number, pageSize?: number, filters?: {
         genres?: Genre[];
@@ -49,22 +53,8 @@ export declare class MoviesService {
     }>;
     getMoviesById(userId: string, id: string): Promise<Movies>;
     updateMovie(userId: string, id: string, dto: IUpdateMovieDto): Promise<{
-        id: string;
-        title: string;
-        popularity: number;
-        duration: number;
-        releaseDate: Date;
-        synopsis: string;
-        imageUrl: string | null;
-        budget: number;
-        originalLanguage: string;
-        vote: number;
-        revenue: number;
-        genres: import(".prisma/client").$Enums.Genre[];
-        trailerUrl: string | null;
-        userId: string;
-        createdAt: Date;
-        updatedAt: Date;
+        message: string;
+        imageUrl?: string;
     }>;
     deleteMovie(userId: string, id: string): Promise<{
         message: string;

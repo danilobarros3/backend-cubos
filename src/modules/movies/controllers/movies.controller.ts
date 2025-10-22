@@ -10,7 +10,10 @@ import {
   Param,
   Delete,
   Put,
+  UseInterceptors,
+  UploadedFile,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import {
   ICreateMovieDto,
   IUpdateMovieDto,
@@ -29,11 +32,17 @@ export class MoviesController {
 
   @Post("createMovie")
   @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('image'))
   async createMovie(
-    @Body() createMovie: ICreateMovieDto,
+    @Body() createMovie: Omit<ICreateMovieDto, 'imageFile'>,
+    @UploadedFile() imageFile: Express.Multer.File,
     @Req() req: RequestWithUser
-  ): Promise<{ message: string }> {
-    return await this.moviesService.createMovie(createMovie, req.user.id);
+  ): Promise<{ message: string; imageUrl?: string }> {
+    const movieData: ICreateMovieDto = {
+      ...createMovie,
+      imageFile,
+    };
+    return await this.moviesService.createMovie(movieData, req.user.id);
   }
 
   @Get("getMovies")
@@ -114,11 +123,17 @@ export class MoviesController {
   @Put("updateMovie/:id")
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('image'))
   async updateMovie(
     @Req() req: RequestWithUser,
     @Param("id") id: string,
-    @Body() updateMovie: IUpdateMovieDto
-  ): Promise<Movies> {
-    return await this.moviesService.updateMovie(req.user.id, id, updateMovie);
+    @Body() updateMovie: Omit<IUpdateMovieDto, 'imageFile'>,
+    @UploadedFile() imageFile?: Express.Multer.File
+  ): Promise<{ message: string; imageUrl?: string }> {
+    const movieData: IUpdateMovieDto = {
+      ...updateMovie,
+      ...(imageFile && { imageFile }),
+    };
+    return await this.moviesService.updateMovie(req.user.id, id, movieData);
   }
 }

@@ -8,8 +8,9 @@ interface RequestWithUser extends Request {
 export declare class MoviesController {
     private readonly moviesService;
     constructor(moviesService: MoviesService);
-    createMovie(createMovie: ICreateMovieDto, req: RequestWithUser): Promise<{
+    createMovie(createMovie: Omit<ICreateMovieDto, 'imageFile'>, imageFile: Express.Multer.File, req: RequestWithUser): Promise<{
         message: string;
+        imageUrl?: string;
     }>;
     getMovies(req: RequestWithUser, page?: string, pageSize?: string, genre?: string, originalLanguage?: string, vote?: string, releaseDate?: string, title?: string, duration?: string, startDate?: string, endDate?: string): Promise<{
         movies: Movies[];
@@ -21,6 +22,9 @@ export declare class MoviesController {
     deleteMovie(req: RequestWithUser, id: string): Promise<{
         message: string;
     }>;
-    updateMovie(req: RequestWithUser, id: string, updateMovie: IUpdateMovieDto): Promise<Movies>;
+    updateMovie(req: RequestWithUser, id: string, updateMovie: Omit<IUpdateMovieDto, 'imageFile'>, imageFile?: Express.Multer.File): Promise<{
+        message: string;
+        imageUrl?: string;
+    }>;
 }
 export {};
