@@ -111,7 +111,9 @@ src/
 ### 📧 Sistema de Notificações
 - Envio de emails via Resend
 - Notificações de lançamento de filmes
-- Templates HTML responsivos
+![notificação outtlook](https://github.com/user-attachments/assets/efea3c58-8db6-4cbf-94b6-693414d760bc)
+![filme no email](https://github.com/user-attachments/assets/b56454aa-f207-4a51-8538-6a66bc840492)
+
 
 ### ☁️ Upload de Arquivos
 - Integração com AWS S3
