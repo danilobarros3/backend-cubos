@@ -56,6 +56,10 @@ export declare class MoviesService {
         message: string;
         imageUrl?: string;
     }>;
+    updateImageByMovieId(userId: string, id: string, imageFile: Express.Multer.File): Promise<{
+        message: string;
+        imageUrl?: string;
+    }>;
     deleteMovie(userId: string, id: string): Promise<{
         message: string;
     }>;

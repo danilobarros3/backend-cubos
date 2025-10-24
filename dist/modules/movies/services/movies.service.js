@@ -31,8 +31,6 @@ let MoviesService = class MoviesService {
                 missingFields.push('Data de lançamento');
             if (!movie.synopsis)
                 missingFields.push('Sinopse');
-            if (!movie.imageFile)
-                missingFields.push('Imagem do filme');
             if (movie.budget === undefined || movie.budget === null)
                 missingFields.push('Orçamento');
             if (!movie.originalLanguage)
@@ -188,6 +186,26 @@ let MoviesService = class MoviesService {
             message: 'Filme atualizado com sucesso!',
             imageUrl: imageUrl
         };
+    }
+    async updateImageByMovieId(userId, id, imageFile) {
+        try {
+            const movie = await this.prisma.movies.findUnique({
+                where: { id, userId },
+            });
+            if (!movie) {
+                throw new common_1.NotFoundException('Filme não encontrado');
+            }
+            const uploadResult = await this.uploadService.uploadFile(imageFile);
+            const imageUrl = uploadResult.url;
+            await this.prisma.movies.update({
+                where: { id },
+                data: { imageUrl },
+            });
+            return { message: 'Imagem do filme atualizada com sucesso!', imageUrl };
+        }
+        catch (error) {
+            throw new common_1.InternalServerErrorException(error.message);
+        }
     }
     async deleteMovie(userId, id) {
         const movie = await this.prisma.movies.findUnique({

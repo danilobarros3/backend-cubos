@@ -11,7 +11,7 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a, _b, _c, _d;
+var _a, _b, _c, _d, _e, _f;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MoviesController = void 0;
 const common_1 = require("@nestjs/common");
@@ -64,6 +64,9 @@ let MoviesController = class MoviesController {
             ...(imageFile && { imageFile }),
         };
         return await this.moviesService.updateMovie(req.user.id, id, movieData);
+    }
+    async updateImageByMovieId(req, id, imageFile) {
+        return await this.moviesService.updateImageByMovieId(req.user.id, id, imageFile);
     }
 };
 exports.MoviesController = MoviesController;
@@ -130,6 +133,18 @@ __decorate([
     __metadata("design:paramtypes", [Object, String, Object, typeof (_d = typeof Express !== "undefined" && (_c = Express.Multer) !== void 0 && _c.File) === "function" ? _d : Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "updateMovie", null);
+__decorate([
+    (0, common_1.Patch)("updateImageByMovieId/:id"),
+    (0, common_1.HttpCode)(200),
+    (0, common_1.UseGuards)(jwt_guards_1.JwtAuthGuard),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('image')),
+    __param(0, (0, common_1.Req)()),
+    __param(1, (0, common_1.Param)("id")),
+    __param(2, (0, common_1.UploadedFile)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, typeof (_f = typeof Express !== "undefined" && (_e = Express.Multer) !== void 0 && _e.File) === "function" ? _f : Object]),
+    __metadata("design:returntype", Promise)
+], MoviesController.prototype, "updateImageByMovieId", null);
 exports.MoviesController = MoviesController = __decorate([
     (0, common_1.Controller)("api/movies"),
     __metadata("design:paramtypes", [movies_service_1.MoviesService])

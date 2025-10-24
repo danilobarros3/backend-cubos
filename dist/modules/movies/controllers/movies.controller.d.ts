@@ -26,5 +26,9 @@ export declare class MoviesController {
         message: string;
         imageUrl?: string;
     }>;
+    updateImageByMovieId(req: RequestWithUser, id: string, imageFile: Express.Multer.File): Promise<{
+        message: string;
+        imageUrl?: string;
+    }>;
 }
 export {};

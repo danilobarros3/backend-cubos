@@ -12,6 +12,7 @@ import {
   Put,
   UseInterceptors,
   UploadedFile,
+  Patch,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import {
@@ -135,5 +136,17 @@ export class MoviesController {
       ...(imageFile && { imageFile }),
     };
     return await this.moviesService.updateMovie(req.user.id, id, movieData);
+  }
+
+  @Patch("updateImageByMovieId/:id")
+  @HttpCode(200)
+  @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('image'))
+  async updateImageByMovieId(
+    @Req() req: RequestWithUser,
+    @Param("id") id: string,
+    @UploadedFile() imageFile: Express.Multer.File
+  ): Promise<{ message: string; imageUrl?: string }> {
+    return await this.moviesService.updateImageByMovieId(req.user.id, id, imageFile);
   }
 }
