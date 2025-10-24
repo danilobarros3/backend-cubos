@@ -8,6 +8,7 @@ import { UploadModule } from './modules/upload/upload.module';
 import { envConfig } from './config/env';
 import { MoviesController } from './modules/movies/controllers/movies.controller';
 import { MoviesService } from './modules/movies/services/movies.service';
+import { EmailService } from './modules/email/email.service';
 
 
 @Module({
@@ -21,6 +22,6 @@ import { MoviesService } from './modules/movies/services/movies.service';
     UploadModule,
   ],
   controllers: [UsersController, MoviesController],
-  providers: [UsersService, MoviesService],
+  providers: [UsersService, MoviesService, EmailService],
 })
 export class AppModule {}

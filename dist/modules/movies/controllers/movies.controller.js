@@ -11,7 +11,6 @@ var __metadata = (this && this.__metadata) || function (k, v) {
 var __param = (this && this.__param) || function (paramIndex, decorator) {
     return function (target, key) { decorator(target, key, paramIndex); }
 };
-var _a, _b, _c, _d, _e, _f;
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.MoviesController = void 0;
 const common_1 = require("@nestjs/common");
@@ -29,7 +28,7 @@ let MoviesController = class MoviesController {
         };
         return await this.moviesService.createMovie(movieData, req.user.id);
     }
-    async getMovies(req, page, pageSize, genre, originalLanguage, vote, releaseDate, title, duration, startDate, endDate) {
+    async getMovies(req, page, pageSize, genre, originalLanguage, title, duration, startDate, endDate) {
         const pageNumber = page ? parseInt(page, 10) : 1;
         const pageSizeNumber = pageSize ? parseInt(pageSize, 10) : 50;
         const filters = {};
@@ -38,18 +37,20 @@ let MoviesController = class MoviesController {
         }
         if (originalLanguage)
             filters.originalLanguage = originalLanguage;
-        if (vote)
-            filters.vote = parseFloat(vote);
-        if (releaseDate)
-            filters.releaseDate = new Date(releaseDate);
         if (title)
             filters.title = title;
         if (duration)
             filters.duration = parseInt(duration, 10);
-        if (startDate)
-            filters.startDate = new Date(startDate);
-        if (endDate)
-            filters.endDate = new Date(endDate);
+        if (startDate) {
+            const start = new Date(startDate);
+            start.setHours(0, 0, 0, 0);
+            filters.startDate = start;
+        }
+        if (endDate) {
+            const end = new Date(endDate);
+            end.setHours(23, 59, 59, 999);
+            filters.endDate = end;
+        }
         return await this.moviesService.getMovies(req.user.id, pageNumber, pageSizeNumber, filters);
     }
     async getMoviesById(req, id) {
@@ -78,7 +79,7 @@ __decorate([
     __param(1, (0, common_1.UploadedFile)()),
     __param(2, (0, common_1.Req)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, typeof (_b = typeof Express !== "undefined" && (_a = Express.Multer) !== void 0 && _a.File) === "function" ? _b : Object, Object]),
+    __metadata("design:paramtypes", [Object, Object, Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "createMovie", null);
 __decorate([
@@ -90,14 +91,12 @@ __decorate([
     __param(2, (0, common_1.Query)("pageSize")),
     __param(3, (0, common_1.Query)("genre")),
     __param(4, (0, common_1.Query)("originalLanguage")),
-    __param(5, (0, common_1.Query)("vote")),
-    __param(6, (0, common_1.Query)("releaseDate")),
-    __param(7, (0, common_1.Query)("title")),
-    __param(8, (0, common_1.Query)("duration")),
-    __param(9, (0, common_1.Query)("startDate")),
-    __param(10, (0, common_1.Query)("endDate")),
+    __param(5, (0, common_1.Query)("title")),
+    __param(6, (0, common_1.Query)("duration")),
+    __param(7, (0, common_1.Query)("startDate")),
+    __param(8, (0, common_1.Query)("endDate")),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String, String, String]),
+    __metadata("design:paramtypes", [Object, String, String, String, String, String, String, String, String]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "getMovies", null);
 __decorate([
@@ -130,7 +129,7 @@ __decorate([
     __param(2, (0, common_1.Body)()),
     __param(3, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, Object, typeof (_d = typeof Express !== "undefined" && (_c = Express.Multer) !== void 0 && _c.File) === "function" ? _d : Object]),
+    __metadata("design:paramtypes", [Object, String, Object, Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "updateMovie", null);
 __decorate([
@@ -142,7 +141,7 @@ __decorate([
     __param(1, (0, common_1.Param)("id")),
     __param(2, (0, common_1.UploadedFile)()),
     __metadata("design:type", Function),
-    __metadata("design:paramtypes", [Object, String, typeof (_f = typeof Express !== "undefined" && (_e = Express.Multer) !== void 0 && _e.File) === "function" ? _f : Object]),
+    __metadata("design:paramtypes", [Object, String, Object]),
     __metadata("design:returntype", Promise)
 ], MoviesController.prototype, "updateImageByMovieId", null);
 exports.MoviesController = MoviesController = __decorate([

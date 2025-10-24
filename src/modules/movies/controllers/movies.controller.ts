@@ -27,6 +27,15 @@ interface RequestWithUser extends Request {
   user: { id: string };
 }
 
+interface IGetMoviesFilters {
+  genres?: Genre[];
+  originalLanguage?: string;
+  title?: string;
+  duration?: number;
+  startDate?: Date;
+  endDate?: Date;
+}
+
 @Controller("api/movies")
 export class MoviesController {
   constructor(private readonly moviesService: MoviesService) {}
@@ -55,8 +64,6 @@ export class MoviesController {
     @Query("pageSize") pageSize?: string,
     @Query("genre") genre?: string,
     @Query("originalLanguage") originalLanguage?: string,
-    @Query("vote") vote?: string,
-    @Query("releaseDate") releaseDate?: string,
     @Query("title") title?: string,
     @Query("duration") duration?: string,
     @Query("startDate") startDate?: string,
@@ -70,28 +77,25 @@ export class MoviesController {
     const pageNumber = page ? parseInt(page, 10) : 1;
     const pageSizeNumber = pageSize ? parseInt(pageSize, 10) : 50;
 
-    const filters: {
-      genres?: Genre[];
-      originalLanguage?: string;
-      vote?: number;
-      releaseDate?: Date;
-      title?: string;
-      duration?: number;
-      startDate?: Date;
-      endDate?: Date;
-    } = {};
+    const filters: IGetMoviesFilters = {};
 
     if (genre) {
       filters.genres = [genre as Genre];
     }
 
     if (originalLanguage) filters.originalLanguage = originalLanguage;
-    if (vote) filters.vote = parseFloat(vote);
-    if (releaseDate) filters.releaseDate = new Date(releaseDate);
     if (title) filters.title = title;
     if (duration) filters.duration = parseInt(duration, 10);
-    if (startDate) filters.startDate = new Date(startDate);
-    if (endDate) filters.endDate = new Date(endDate);
+    if (startDate) {
+      const start = new Date(startDate);
+      start.setHours(0, 0, 0, 0);
+      filters.startDate = start;
+    }
+    if (endDate) {
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999); 
+      filters.endDate = end;
+    }
 
     return await this.moviesService.getMovies(
       req.user.id,

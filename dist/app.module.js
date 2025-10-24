@@ -17,6 +17,7 @@ const upload_module_1 = require("./modules/upload/upload.module");
 const env_1 = require("./config/env");
 const movies_controller_1 = require("./modules/movies/controllers/movies.controller");
 const movies_service_1 = require("./modules/movies/services/movies.service");
+const email_service_1 = require("./modules/email/email.service");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -32,7 +33,7 @@ exports.AppModule = AppModule = __decorate([
             upload_module_1.UploadModule,
         ],
         controllers: [users_controller_1.UsersController, movies_controller_1.MoviesController],
-        providers: [users_service_1.UsersService, movies_service_1.MoviesService],
+        providers: [users_service_1.UsersService, movies_service_1.MoviesService, email_service_1.EmailService],
     })
 ], AppModule);
 //# sourceMappingURL=app.module.js.map

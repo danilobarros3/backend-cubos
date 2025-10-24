@@ -12,7 +12,7 @@ export declare class MoviesController {
         message: string;
         imageUrl?: string;
     }>;
-    getMovies(req: RequestWithUser, page?: string, pageSize?: string, genre?: string, originalLanguage?: string, vote?: string, releaseDate?: string, title?: string, duration?: string, startDate?: string, endDate?: string): Promise<{
+    getMovies(req: RequestWithUser, page?: string, pageSize?: string, genre?: string, originalLanguage?: string, title?: string, duration?: string, startDate?: string, endDate?: string): Promise<{
         movies: Movies[];
         total: number;
         totalPages: number;

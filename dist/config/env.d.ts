@@ -17,4 +17,7 @@ export declare const envConfig: () => {
         accessKeyId: string;
         secretAccessKey: string;
     };
+    resend: {
+        apiKey: string;
+    };
 };

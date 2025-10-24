@@ -26,10 +26,10 @@ export declare class AuthService {
     }>;
     validateUser(userId: string): Promise<{
         id: string;
-        email: string;
-        name: string;
         createdAt: Date;
         updatedAt: Date;
+        name: string;
+        email: string;
     }>;
     resetPassword(email: string, newPassword: string): Promise<{
         message: string;

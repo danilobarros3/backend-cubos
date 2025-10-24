@@ -1,6 +1,7 @@
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Genre, Movies } from '@prisma/client';
 import { UploadService } from '../../upload/upload.service';
+import { EmailService } from '../../email/email.service';
 export interface ICreateMovieDto {
     title: string;
     popularity: number;
@@ -31,7 +32,8 @@ export interface IUpdateMovieDto {
 export declare class MoviesService {
     private readonly prisma;
     private readonly uploadService;
-    constructor(prisma: PrismaService, uploadService: UploadService);
+    private readonly emailService;
+    constructor(prisma: PrismaService, uploadService: UploadService, emailService: EmailService);
     createMovie(movie: ICreateMovieDto, userId: string): Promise<{
         message: string;
         imageUrl?: string;

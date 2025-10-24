@@ -20,6 +20,9 @@ const envConfig = () => ({
         accessKeyId: process.env.AWS_ACCESS_KEY_ID ?? '',
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? '',
     },
+    resend: {
+        apiKey: process.env.RESEND_API_KEY ?? '',
+    },
 });
 exports.envConfig = envConfig;
 //# sourceMappingURL=env.js.map

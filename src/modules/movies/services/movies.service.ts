@@ -2,6 +2,7 @@ import { Injectable, BadRequestException, InternalServerErrorException, NotFound
 import { PrismaService } from '../../../prisma/prisma.service';
 import { Genre, Movies } from '@prisma/client';
 import { UploadService } from '../../upload/upload.service';
+import { EmailService } from '../../email/email.service';
 
 export interface ICreateMovieDto {
   title: string;
@@ -37,6 +38,7 @@ export class MoviesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly uploadService: UploadService,
+    private readonly emailService: EmailService,
   ) {}
 
   async createMovie(movie: ICreateMovieDto, userId: string): Promise<{ message: string; imageUrl?: string }> {
@@ -59,10 +61,6 @@ export class MoviesService {
       const uploadResult = await this.uploadService.uploadFile(movie.imageFile);
       const imageUrl = uploadResult.url;
 
-      const releaseDate = typeof movie.releaseDate === 'string' 
-        ? new Date(movie.releaseDate) 
-        : movie.releaseDate;
-
       let genresArray = movie.genres;
       if (typeof movie.genres === 'string') {
         try {
@@ -72,12 +70,12 @@ export class MoviesService {
         }
       }
 
-      await this.prisma.movies.create({
+      const createdMovie = await this.prisma.movies.create({
         data: {
           title: movie.title,
           popularity: Number(movie.popularity),
           duration: Number(movie.duration),
-          releaseDate: releaseDate,
+          releaseDate: new Date(movie.releaseDate),
           synopsis: movie.synopsis,
           imageUrl: imageUrl,
           budget: Number(movie.budget),
@@ -89,14 +87,38 @@ export class MoviesService {
           userId: userId,
         },
         include: {
-          user: true,
+          user: {
+            select: {
+              email: true,
+              name: true,
+              id: true,
+            },
+          },
         },
       });
 
+      const user = createdMovie.user;
+
+      const releaseDate = new Date(movie.releaseDate);
+      if (releaseDate > new Date()) {
+        const setTime = releaseDate.getTime() - Date.now();
+        setTimeout(async () => {
+          await this.emailService.sendMovieReleaseNotification(
+            user.email,
+            movie.title,
+            releaseDate,
+            imageUrl,
+            movie.trailerUrl || '',
+            user.name,
+          );
+        }, setTime);
+      }
+  
       return { 
         message: 'Filme criado com sucesso!',
         imageUrl: imageUrl
       };
+
     } catch (error) {
       console.error('Erro ao criar filme:', error);
       if (error instanceof BadRequestException) {
@@ -132,8 +154,6 @@ export class MoviesService {
         userId: userId,
         ...(filters?.title && { title: { contains: filters.title, mode: 'insensitive' as const } }),
         ...(filters?.originalLanguage && { originalLanguage: filters.originalLanguage }),
-        ...(filters?.vote !== undefined && { vote: filters.vote }),
-        ...(filters?.releaseDate && { releaseDate: filters.releaseDate }),
         ...(filters?.duration !== undefined && { duration: filters.duration }),
         ...(filters?.startDate && filters?.endDate && { 
           releaseDate: { 
@@ -147,6 +167,9 @@ export class MoviesService {
         ...(!filters?.startDate && filters?.endDate && { 
           releaseDate: { lte: filters.endDate } 
         }),
+        ...(!filters?.startDate && !filters?.endDate && filters?.releaseDate && { 
+          releaseDate: filters.releaseDate 
+        }),
         ...(filters?.genres && filters.genres.length > 0 && { 
           genres: { hasEvery: filters.genres } 
         }),
@@ -159,7 +182,7 @@ export class MoviesService {
         skip,
         take: Number(pageSize),
         orderBy: {
-          title: 'asc',
+          releaseDate: 'desc',
         },
         where,
       });

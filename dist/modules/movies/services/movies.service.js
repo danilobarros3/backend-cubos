@@ -13,10 +13,12 @@ exports.MoviesService = void 0;
 const common_1 = require("@nestjs/common");
 const prisma_service_1 = require("../../../prisma/prisma.service");
 const upload_service_1 = require("../../upload/upload.service");
+const email_service_1 = require("../../email/email.service");
 let MoviesService = class MoviesService {
-    constructor(prisma, uploadService) {
+    constructor(prisma, uploadService, emailService) {
         this.prisma = prisma;
         this.uploadService = uploadService;
+        this.emailService = emailService;
     }
     async createMovie(movie, userId) {
         try {
@@ -46,9 +48,6 @@ let MoviesService = class MoviesService {
             }
             const uploadResult = await this.uploadService.uploadFile(movie.imageFile);
             const imageUrl = uploadResult.url;
-            const releaseDate = typeof movie.releaseDate === 'string'
-                ? new Date(movie.releaseDate)
-                : movie.releaseDate;
             let genresArray = movie.genres;
             if (typeof movie.genres === 'string') {
                 try {
@@ -58,12 +57,12 @@ let MoviesService = class MoviesService {
                     throw new common_1.BadRequestException('Formato de gêneros inválido');
                 }
             }
-            await this.prisma.movies.create({
+            const createdMovie = await this.prisma.movies.create({
                 data: {
                     title: movie.title,
                     popularity: Number(movie.popularity),
                     duration: Number(movie.duration),
-                    releaseDate: releaseDate,
+                    releaseDate: new Date(movie.releaseDate),
                     synopsis: movie.synopsis,
                     imageUrl: imageUrl,
                     budget: Number(movie.budget),
@@ -75,9 +74,23 @@ let MoviesService = class MoviesService {
                     userId: userId,
                 },
                 include: {
-                    user: true,
+                    user: {
+                        select: {
+                            email: true,
+                            name: true,
+                            id: true,
+                        },
+                    },
                 },
             });
+            const user = createdMovie.user;
+            const releaseDate = new Date(movie.releaseDate);
+            if (releaseDate > new Date()) {
+                const setTime = releaseDate.getTime() - Date.now();
+                setTimeout(async () => {
+                    await this.emailService.sendMovieReleaseNotification(user.email, movie.title, releaseDate, imageUrl, movie.trailerUrl || '', user.name);
+                }, setTime);
+            }
             return {
                 message: 'Filme criado com sucesso!',
                 imageUrl: imageUrl
@@ -98,8 +111,6 @@ let MoviesService = class MoviesService {
                 userId: userId,
                 ...(filters?.title && { title: { contains: filters.title, mode: 'insensitive' } }),
                 ...(filters?.originalLanguage && { originalLanguage: filters.originalLanguage }),
-                ...(filters?.vote !== undefined && { vote: filters.vote }),
-                ...(filters?.releaseDate && { releaseDate: filters.releaseDate }),
                 ...(filters?.duration !== undefined && { duration: filters.duration }),
                 ...(filters?.startDate && filters?.endDate && {
                     releaseDate: {
@@ -113,6 +124,9 @@ let MoviesService = class MoviesService {
                 ...(!filters?.startDate && filters?.endDate && {
                     releaseDate: { lte: filters.endDate }
                 }),
+                ...(!filters?.startDate && !filters?.endDate && filters?.releaseDate && {
+                    releaseDate: filters.releaseDate
+                }),
                 ...(filters?.genres && filters.genres.length > 0 && {
                     genres: { hasEvery: filters.genres }
                 }),
@@ -123,7 +137,7 @@ let MoviesService = class MoviesService {
                 skip,
                 take: Number(pageSize),
                 orderBy: {
-                    title: 'asc',
+                    releaseDate: 'desc',
                 },
                 where,
             });
@@ -224,6 +238,7 @@ exports.MoviesService = MoviesService;
 exports.MoviesService = MoviesService = __decorate([
     (0, common_1.Injectable)(),
     __metadata("design:paramtypes", [prisma_service_1.PrismaService,
-        upload_service_1.UploadService])
+        upload_service_1.UploadService,
+        email_service_1.EmailService])
 ], MoviesService);
 //# sourceMappingURL=movies.service.js.map
