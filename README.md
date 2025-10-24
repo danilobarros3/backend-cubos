@@ -174,24 +174,20 @@ A aplicação estará disponível em `http://localhost:3334`
 ## 🔗 Endpoints da API
 
 ### Autenticação
-- `POST /auth/register` - Registro de usuário
-- `POST /auth/login` - Login de usuário
-
-### Usuários
-- `GET /users` - Listar usuários
-- `GET /users/:id` - Buscar usuário por ID
-- `PUT /users/:id` - Atualizar usuário
-- `DELETE /users/:id` - Deletar usuário
+- `POST /api/auth/createUser` - Registro de usuário
+- `POST /api/auth/login` - Login de usuário
+- `POST /api/auth/logout` - Logout de usuário
+- `POST /api/auth/resetPassword` - Reset de senha
 
 ### Filmes
-- `GET /movies` - Listar filmes
-- `GET /movies/:id` - Buscar filme por ID
-- `POST /movies` - Criar filme
-- `PUT /movies/:id` - Atualizar filme
-- `DELETE /movies/:id` - Deletar filme
+- `GET api/movies/getMovies` - Listar todos os filmes
+- `GET api/movies/getMoviesById/:id` - Buscar filme por ID
+- `POST api/movies/createMovie` - Criar filme
+- `PUT api/movies/updateMovie/:id` - Atualizar filme
+- `DELETE api/movies/deleteMovie/:id` - Deletar filme
 
 ### Upload
-- `POST /upload` - Upload de arquivos
+- `PATCH api/movies/updateImageByMovieId/:id ` - Atualizar upload específico
 
 ## 🛠️ Desenvolvimento
 
@@ -202,11 +198,10 @@ O projeto segue a arquitetura modular do NestJS, onde cada funcionalidade é org
 
 Este projeto está sob a licença MIT.
 
-## 👨‍💻 Desenvolvedor
-
-**Danilo Barros** - Desenvolvedor Fullstack
-
 ## 🙏 Agradecimentos
 
 Agradeço à **Cubos Tecnologia** pela oportunidade de participar deste processo seletivo e pela chance de demonstrar minhas habilidades técnicas através deste projeto.
+
+Att,
+Danilo Vieira Barros
 
